@@ -57,13 +57,17 @@ The short run took 29.28 seconds, or about 17,908 transitions per second. The lo
 
 ## 3. Reflection
 
-The first training run showed that return alone does not indicate whether the policy reaches the goal. Mean evaluation return increased from about 2.08 to 112.06, but none of the 32 episodes reached the goal. Goal, collision, and timeout counts therefore need to be considered alongside return.
+I'm glad I had a reinforcement learning course this semester. I was already familiar with the basics, so it was easier to follow what PPO was doing. For example, I could see how the critic's estimate helps the actor tell if an action turned out better than expected.
 
-The training budget was then increased while the reward, seed, and PPO settings remained unchanged. The longer run reached the goal in all 32 evaluation episodes. Keeping the other settings fixed allowed the effect of additional training to be compared.
+I had to be a bit careful with how PPO handles the car's actions. The policy samples acceleration and steering and uses `tanh` to keep both values between -1 and 1. I had to account for that when I worked out the log probabilities. I kept the original samples so I could compare the old and current policies on the same actions. I also tried some large samples to check that the log probability and its gradient stayed finite.
 
-Episode endings required separate collision and timeout flags. A collision ends the task, while a timeout cuts off an episode that could otherwise continue. The critic's next-state value is calculated before reset and set to zero for a goal or collision. Loading the saved model was also checked against the recorded evaluation results.
+I also had to figure out how to reset the cars in JAX. I was running 32 environments together, and they could finish on different steps. The arrays in `lax.scan` had to keep the same shape, so I used a mask to reset the cars that had finished and let the others keep going.
 
-Evaluation covered 32 resets on one map. These results do not establish performance on other maps or substantially different starting conditions. Further evaluation could use additional maps and a wider range of starts.
+Timeouts took a bit of care too. If the car reached the goal or crashed, I set the critic's next value to zero. If it ran out of time, I used the critic's estimate from the last observation before the reset. I cut off the advantage calculation at each reset to keep rewards from different episodes separate. I put a goal and a timeout in the same test batch to check both cases.
+
+After the short run, the average return went up from about 2 to 112. The car still ran out of time in all 32 evaluation episodes. I tried training for longer with the same reward, seed, and PPO settings. This time, the car reached the goal in all 32 episodes. Seeing both runs made it clear to me why I needed to look at goals, crashes, and timeouts as well as the average return.
+
+I got the same evaluation results when I loaded the saved model again. I tested it on one map and changed the starting conditions a little between episodes. Next time I'd like to try a few more maps and make bigger changes to the starting conditions.
 
 ## 4. Results and reproduction
 

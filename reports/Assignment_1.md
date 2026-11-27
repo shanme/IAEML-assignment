@@ -67,11 +67,15 @@ These terms provide more frequent feedback than a reward based only on the final
 
 ## 3. Reflection
 
-Development began with a review of movement in the starter environment. Its actions directly changed the agent's position, so the movement rules needed to be replaced to support acceleration and steering. Separate checks then verified acceleration, coasting, turning, and braking before RL training.
+I started by looking at how the starter code moved the car. The old actions changed its position directly. For acceleration and steering, I had to keep track of how fast the car was going and which way it was facing. I tried speeding up, coasting, turning, and braking in the simulator before training the policy. In the demo, I could see the car slow down on its own while coasting and come to a stop when braking.
 
-The main difficulty was matching the map spacing to the required object size. Radius-one circles could not pass through some corridors at the original spacing. Increasing the spacing resolved this while preserving the required radius and map layouts. Collision detection also needed checks during movement, since checking only the final position could miss an obstacle crossed within a step.
+I also ran into a problem with the maps. Some passages were too narrow for a car with a radius of 1, so I moved the map cells farther apart. I checked all three routes to make sure the car had enough room around the static obstacles. The car could still hit something between two positions, so I checked how close it got to the obstacles during each small physics step.
 
-Testing the environment before training helped separate simulation errors from learning problems. The demonstration confirmed that speed decreases during coasting and reaches zero after braking, as expected from the resistance and control rules. The main remaining limitations are immediate steering changes and the absence of obstacle velocities in the observation. These simplify the environment but limit the range of driving behavior it can represent.
+I was already used to training or finetuning models. Writing the vehicle model in JAX felt a bit awkward at first. Especially because the JAX code I got from AI coding assistants often needed fixes, which made learning the library a bit harder, though, the assistance was helpful mostly. I ended up trying more things myself and testing them in the simulator.
+
+One thing I had to get used to was how JAX handles the car's state. I passed it into the compiled step and returned the updated state at the end. Inside that step, I used `lax.fori_loop` to pass the position and speed from one small physics step to the next. I tried running a few environments together with `vmap` and got the same results when I ran them one at a time.
+
+I kept a few things simple for this assignment. The steering changes right away, and the sensors tell the car how far away obstacles are. The car would need more information to tell how fast an obstacle is moving from a single observation.
 
 ## 4. Results and reproduction
 
